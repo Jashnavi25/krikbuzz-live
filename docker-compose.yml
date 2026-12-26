@@ -1,0 +1,37 @@
+services:
+  postgresdb:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: krikbuzzdb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d krikbuzzdb"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+    restart: unless-stopped
+  app:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      DB_URL: jdbc:postgresql://postgresdb:5432/krikbuzzdb
+      DB_USERNAME: postgres
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      DEMO_FAN_EMAIL: ${DEMO_FAN_EMAIL:-}
+      DEMO_FAN_PASSWORD: ${DEMO_FAN_PASSWORD:-}
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_MODEL: ${AI_MODEL:-}
+      FRONTEND_ORIGINS: "http://localhost:8080,http://localhost:5173,http://localhost:3000"
+    depends_on:
+      postgresdb:
+        condition: service_healthy
+    restart: unless-stopped
+volumes:
+  postgres_data:
